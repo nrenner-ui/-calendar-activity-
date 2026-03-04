@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Calendar - Dates & Weather</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .activity-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 30px;
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .day-header {
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+            padding: 10px;
+            background: #e8eaf6;
+            border-radius: 5px;
+        }
+
+        .calendar-box {
+            background: white;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .calendar-box:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .calendar-box.filled {
+            border-color: #667eea;
+            background: #e8eaf6;
+            color: #667eea;
+        }
+
+        .draggable-section {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .draggable-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .draggable-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: grab;
+            user-select: none;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .draggable-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+
+        .draggable-item.dragging {
+            opacity: 0.5;
+        }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .weather-box {
+            background: white;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .weather-box:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .weather-box.filled {
+            border-color: #667eea;
+            background: #e8eaf6;
+        }
+
+        .weather-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+
+        .weather-icon {
+            font-size: 2.5em;
+            margin: 10px 0;
+        }
+
+        .button-group {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1em;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .feedback {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            min-height: 30px;
+        }
+
+        .feedback.success {
+            color: #4caf50;
+        }
+
+        .feedback.error {
+            color: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📅 Interactive Calendar Activity</h1>
+
+        <!-- CALENDAR SECTION -->
+        <div class="activity-section">
+            <div class="section-title">📍 Drag Dates to the Calendar</div>
+            <div class="draggable-section">
+                <p><strong>Available Dates to Drag:</strong></p>
+                <div class="draggable-items" id="dateItems">
+                    <!-- Dates will be generated here -->
+                </div>
+            </div>
+
+            <div class="calendar-grid" id="calendar">
+                <!-- Calendar will be generated here -->
+            </div>
+        </div>
+
+        <!-- WEATHER SECTION -->
+        <div class="activity-section">
+            <div class="section-title">🌤️ Drag Weather to the Correct Days</div>
+            <div class="draggable-section">
+                <p><strong>Available Weather Conditions:</strong></p>
+                <div class="draggable-items" id="weatherItems">
+                    <!-- Weather items will be generated here -->
+                </div>
+            </div>
+
+            <div class="weather-grid" id="weatherGrid">
+                <!-- Weather boxes will be generated here -->
+            </div>
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="button-group">
+            <button onclick="checkAnswers()">✓ Check Answers</button>
+            <button onclick="resetActivity()">↻ Reset</button>
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+    </div>
+
+    <script>
+        // Configuration
+        const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const dates = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+        const weatherData = [
+            { day: 'Monday', weather: '☀️ Sunny', emoji: '☀️' },
+            { day: 'Tuesday', weather: '⛅ Cloudy', emoji: '⛅' },
+            { day: 'Wednesday', weather: '🌧️ Rainy', emoji: '🌧️' },
+            { day: 'Thursday', weather: '⛈️ Stormy', emoji: '⛈️' }
+        ];
+
+        let draggedElement = null;
+        let correctAnswers = {};
+
+        // Initialize
+        function init() {
+            generateCalendar();
+            generateWeatherActivity();
+        }
+
+        // Generate Calendar
+        function generateCalendar() {
+            const calendar = document.getElementById('calendar');
+            const dateItems = document.getElementById('dateItems');
+
+            // Add day headers
+            daysOfWeek.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'day-header';
+                header.textContent = day;
+                calendar.appendChild(header);
+            });
+
+            // Shuffle dates for dragging
+            const shuffledDates = [...dates].sort(() => Math.random() - 0.5);
+
+            // Add calendar boxes
+            dates.forEach((date, index) => {
+                const box = document.createElement('div');
+                box.className = 'calendar-box';
+                box.id = `date-box-${date}`;
+                box.dataset.date = date;
+                box.addEventListener('dragover', handleDragOver);
+                box.addEventListener('drop', (e) => handleDropDate(e, date));
+                calendar.appendChild(box);
+
+                // Store correct answer
+                correctAnswers[`date-box-${date}`] = date;
+            });
+
+            // Add draggable date items
+            shuffledDates.forEach(date => {
+                const item = document.createElement('div');
+                item.className = 'draggable-item';
+                item.draggable = true;
+                item.textContent = date;
+                item.dataset.date = date;
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+                dateItems.appendChild(item);
+            });
+        }
+
+        // Generate Weather Activity
+        function generateWeatherActivity() {
+            const weatherGrid = document.getElementById('weatherGrid');
+            const weatherItems = document.getElementById('weatherItems');
+
+            // Shuffle weather
+            const shuffledWeather = [...weatherData].sort(() => Math.random() - 0.5);
+
+            // Add weather boxes
+            weatherData.forEach((w, index) => {
+                const box = document.createElement('div');
+                box.className = 'weather-box';
+                box.id = `weather-box-${index}`;
+                box.dataset.weatherIndex = index;
+                box.addEventListener('dragover', handleDragOver);
+                box.addEventListener('drop', (e) => handleDropWeather(e, index));
+
+                const label = document.createElement('div');
+                label.className = 'weather-label';
+                label.textContent = w.day;
+                box.appendChild(label);
+
+                weatherGrid.appendChild(box);
+
+                // Store correct answer
+                correctAnswers[`weather-box-${index}`] = w.weather;
+            });
+
+            // Add draggable weather items
+            shuffledWeather.forEach((w, index) => {
+                const item = document.createElement('div');
+                item.className = 'draggable-item';
+                item.draggable = true;
+                item.innerHTML = `<div>${w.emoji}</div><div>${w.weather}</div>`;
+                item.dataset.weather = w.weather;
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+                weatherItems.appendChild(item);
+            });
+        }
+
+        // Drag handlers
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDropDate(e, date) {
+            e.preventDefault();
+            if (draggedElement && draggedElement.dataset.date) {
+                const box = document.getElementById(`date-box-${date}`);
+                box.textContent = draggedElement.dataset.date;
+                box.classList.add('filled');
+                draggedElement.style.display = 'none';
+            }
+        }
+
+        function handleDropWeather(e, index) {
+            e.preventDefault();
+            if (draggedElement && draggedElement.dataset.weather) {
+                const box = document.getElementById(`weather-box-${index}`);
+                const existingContent = box.querySelector('.weather-label');
+                
+                const weatherIcon = document.createElement('div');
+                weatherIcon.className = 'weather-icon';
+                weatherIcon.textContent = draggedElement.innerHTML.split('</div>')[0].replace('<div>', '');
+                
+                const weatherText = document.createElement('div');
+                weatherText.textContent = draggedElement.dataset.weather;
+                
+                box.appendChild(weatherIcon);
+                box.appendChild(weatherText);
+                box.classList.add('filled');
+                draggedElement.style.display = 'none';
+            }
+        }
+
+        // Check Answers
+        function checkAnswers() {
+            const feedback = document.getElementById('feedback');
+            let correct = 0;
+            let total = 0;
+
+            // Check dates
+            dates.forEach(date => {
+                const box = document.getElementById(`date-box-${date}`);
+                total++;
+                if (box.textContent.trim() == date) {
+                    correct++;
+                }
+            });
+
+            // Check weather
+            weatherData.forEach((w, index) => {
+                const box = document.getElementById(`weather-box-${index}`);
+                total++;
+                if (box.textContent.includes(w.weather)) {
+                    correct++;
+                }
+            });
+
+            const percentage = Math.round((correct / total) * 100);
+            if (percentage === 100) {
+                feedback.className = 'feedback success';
+                feedback.textContent = `🎉 Perfect! You got ${correct}/${total} correct!`;
+            } else {
+                feedback.className = 'feedback error';
+                feedback.textContent = `You got ${correct}/${total} correct. Keep trying! (${percentage}%)`;
+            }
+        }
+
+        // Reset Activity
+        function resetActivity() {
+            location.reload();
+        }
+
+        // Start
+        init();
+    </script>
+</body>
+</html>
